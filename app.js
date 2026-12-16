@@ -7,7 +7,7 @@ const KIND = { opdracht: 'Opdracht', toets: 'Toets', examen: 'Examen', jury: 'Ju
 const MON = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const LEADS = [{ id: 'd3', ms: 3 * 864e5, label: '3 dagen vooraf' }, { id: 'd1', ms: 864e5, label: '1 dag vooraf' }, { id: 'h3', ms: 3 * 36e5, label: '3 uur vooraf' }];
 const EMPTY_T = { items: {}, courses: [], announcements: [], meta: { sources: [] } };
-const DEF_U = { done: {}, own: [], off: {}, seenAnn: {}, view: 'list', dayW: 132, leads: { d3: true, d1: true, h3: true }, sent: {} };
+const DEF_U = { done: {}, own: [], off: {}, seenAnn: {}, view: 'list', dayW: 0, leads: { d3: true, d1: true, h3: true }, sent: {} };
 let T = null, U = Object.assign({}, DEF_U), uReady = true;
 const canNotify = () => 'Notification' in window;
 let perm = canNotify() ? Notification.permission : 'unavailable', installEv = null, lastLoad = 0;
@@ -66,7 +66,7 @@ function renderBanner() {
   if (m.loginNeeded) h.push('<div class="banner glass"><span class="grow"><b>Toledo vraagt je opnieuw in te loggen.</b> Open Claude op je Mac en log zelf in bij Toledo in de ingebouwde browser. Daarna werkt de dagelijkse update weer.</span></div>');
   else if (age > 36) h.push('<div class="banner glass"><span class="grow"><b>Niet recent bijgewerkt.</b> Laatste update uit Toledo: ' + esc(fmtStamp(m.lastSuccess)) + '. Log in Claude zelf opnieuw in bij Toledo als dat gevraagd wordt; de dagelijkse update doet de rest.</span></div>');
   if (canNotify() && perm === 'default') h.push('<div class="banner glass"><span class="grow"><b>Meldingen staan uit.</b> Zet ze aan en je krijgt een seintje 3 dagen, 1 dag en 3 uur voor elke deadline.</span><button class="btn blue" id="bnNotif">Zet meldingen aan</button></div>');
-  if (!standalone() && !U.hideInstall) h.push('<div class="banner glass"><span class="grow"><b>Zet Deadlines als app.</b> ' + (installEv ? 'Klik op Installeer.' : installHint()) + '</span>' + (installEv ? '<button class="btn blue" id="bnInstall">Installeer</button>' : '') + '<button class="btn" id="bnHide">Later</button></div>');
+  if (!standalone() && !U.hideInstall) h.push('<div class="banner glass"><span class="grow"><b>Zet Deadlines als app.</b> ' + (installEv ? 'Klik op Installeer.' : installHint()) + '</span><span class="btns">' + (installEv ? '<button class="btn blue" id="bnInstall">Installeer</button>' : '') + '<button class="btn" id="bnHide">Later</button></span></div>');
   $('banner').innerHTML = h.join('');
 }
 function renderHero() {
@@ -117,7 +117,7 @@ function renderTimeline() {
   const startK = optPast() ? keys[0] : (wkAgo < keys[0] ? keys[0] : wkAgo);
   const days = []; let d = new Date(startK + 'T12:00:00Z'); const end = new Date(new Date(keys[keys.length - 1] + 'T12:00:00Z').getTime() + 7 * 864e5);
   while (d <= end) { days.push(d.toISOString().slice(0, 10)); d = new Date(d.getTime() + 864e5); }
-  const W = U.dayW || 132; document.documentElement.style.setProperty('--day', W + 'px');
+  const W = U.dayW || (innerWidth < 600 ? Math.max(96, Math.floor((innerWidth - 32) / 3)) : 132); document.documentElement.style.setProperty('--day', W + 'px');
   const byDay = {}; dated.forEach(i => { if (i.date >= startK && (optDone() || !U.done[i.key])) (byDay[i.date] = byDay[i.date] || []).push(i); });
   const months = []; let cur = null;
   days.forEach(k => { const m = k.slice(0, 7); if (!cur || cur.m !== m) { cur = { m, n: 0 }; months.push(cur); } cur.n++; });
@@ -141,7 +141,7 @@ function renderSettings() {
     (can && perm !== 'granted' ? '<div class="row"><span class="grow">Meldingen van deze app</span><button class="btn blue" id="setNotif">' + (perm === 'denied' ? 'Geweigerd' : 'Zet aan') + '</button></div>' : '');
   $('notifNote').textContent = !can ? 'Deze browser kan geen meldingen tonen. Zet Deadlines eerst als app (zie hieronder).' : perm === 'granted' ? 'Meldingen staan aan. Ze komen terwijl de app open is (ook op de achtergrond, in het Dock).' : perm === 'denied' ? 'Meldingen zijn geweigerd. Zet ze aan in de instellingen van je browser of Mac voor deze app.' : 'Geef de app toestemming om meldingen te sturen.';
   $('appRow').innerHTML = '<div class="sec">App</div><div class="rows"><div class="row"><span class="grow">' + (standalone() ? 'Deadlines draait als app.' : esc(installHint())) + '</span>' + (installEv ? '<button class="btn blue" id="setInstall">Installeer</button>' : '') + '</div><div class="row"><span class="grow">Sleutel van je gegevens</span><button class="btn" id="setKey">Opnieuw invoeren</button></div></div>';
-  $('ownParent').innerHTML = '<option value="">Hoort bij… (optioneel)</option>' + Object.values(T.items).filter(i => !i.date || i.date >= todayKey()).sort(sortItems).map(i => '<option value="' + esc(i.key) + '">' + esc(i.courseName + ': ' + i.title) + '</option>').join('');
+  $('ownParent').innerHTML = '<option value="">Geen (los)</option>' + Object.values(T.items).filter(i => !i.date || i.date >= todayKey()).sort(sortItems).map(i => '<option value="' + esc(i.key) + '">' + esc(i.courseName + ': ' + i.title) + '</option>').join('');
 }
 function render() {
   if (!T) return;
@@ -151,10 +151,11 @@ function render() {
   $('tabList').classList.toggle('on', U.view !== 'tl'); $('tabTl').classList.toggle('on', U.view === 'tl');
   $('viewList').classList.toggle('hidden', U.view === 'tl'); $('viewTl').classList.toggle('hidden', U.view !== 'tl');
   $('hero').classList.toggle('hidden', U.view === 'tl');
+  document.querySelectorAll('#tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (U.view === 'tl' ? 'tl' : 'list')));
   updateDesktop();
 }
 function goToday() {
-  if (U.view === 'tl') { const col = document.querySelector('.dc.today'); if (col) $('tlwrap').scrollLeft = col.offsetLeft - 40; window.scrollTo({ top: 0 }); }
+  if (U.view === 'tl') { const col = document.querySelector('.dc.today'); if (col) $('tlwrap').scrollLeft = col.offsetLeft; window.scrollTo({ top: 0 }); }
   else { const first = [...document.querySelectorAll('.task')].find(x => { const it = allItems().find(i => i.key === x.dataset.key); return it && it.date && it.date >= todayKey(); }); if (first) first.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 }
 function jump(key) {
@@ -235,7 +236,7 @@ async function decrypt(enc, pass) {
 function showKey(msg) {
   $('hero').innerHTML = ''; $('banner').innerHTML = '';
   $('viewList').classList.remove('hidden'); $('viewTl').classList.add('hidden');
-  $('viewList').innerHTML = '<form class="panel glass keybox" id="keyForm"><h4>Ontgrendel je deadlines</h4><p class="meta">Je gegevens staan versleuteld online. Plak één keer de sleutel die je van Claude kreeg. Hij blijft alleen op dit toestel bewaard.</p>' +
+  $('viewList').innerHTML = '<form class="glass keybox" id="keyForm"><h4>Ontgrendel je deadlines</h4><p class="meta">Je gegevens staan versleuteld online. Plak één keer de sleutel die je van Claude kreeg. Hij blijft alleen op dit toestel bewaard.</p>' +
     '<div class="rows"><div class="row"><input type="text" id="keyIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Sleutel"></div></div>' +
     (msg ? '<p class="bad" style="margin:10px 6px 0">' + esc(msg) + '</p>' : '') + '<p style="margin:14px 0 0"><button class="btn blue" id="keyGo">Ontgrendel</button></p></form>';
   $('keyForm').onsubmit = e => { e.preventDefault(); const k = normKey($('keyIn').value); if (!k) return; localStorage.setItem('luca.key', k); loadData(true); };
@@ -262,6 +263,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('click', e => {
   const t = e.target;
+  const tab = t.closest('[data-tab]'); if (tab) { const v = tab.dataset.tab; if (v === 'list') $('tabList').click(); else if (v === 'tl') $('tabTl').click(); else if (v === 'today') goToday(); else $('btnAdd').click(); return; }
   const chip = t.closest('.chip'); if (chip) { const c = chip.dataset.c; if (U.off[c]) delete U.off[c]; else U.off[c] = 1; saveU(); render(); return; }
   const del = t.closest('.del'); if (del) { const k = del.closest('[data-key]').dataset.key.replace('own:', ''); U.own = U.own.filter(o => o.id !== k); saveU(); render(); return; }
   const seen = t.closest('[data-seen]'); if (seen) { e.preventDefault(); U.seenAnn[seen.dataset.seen] = new Date().toISOString(); saveU(); render(); return; }
@@ -274,6 +276,9 @@ document.addEventListener('click', e => {
   const w = t.closest('[data-w]'); if (w) { U.dayW = +w.dataset.w; saveU(); renderTimeline(); goToday(); }
 });
 $('btnToday').onclick = goToday;
+const onScroll = () => { const y = window.scrollY || 0; $('hdr').classList.toggle('scrolled', y > 8); $('nav').classList.toggle('show', y > $('hdr').offsetHeight - 24); };
+addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
+$('navSet').onclick = () => $('btnSet').click();
 $('tabList').onclick = () => { U.view = 'list'; saveU(); render(); };
 $('tabTl').onclick = () => { U.view = 'tl'; saveU(); render(); goToday(); };
 $('btnSet').onclick = () => { if (!T) return; renderSettings(); $('dlgSet').showModal(); };
