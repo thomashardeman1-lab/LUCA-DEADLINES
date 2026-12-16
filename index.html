@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LUCA Deadlines</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Persoonlijke deadline-app">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deadlines">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f2f7,#000);--ink:light-dark(#1c1c1e,#f5f5f7);--muted:light-dark(rgba(60,60,67,.6),rgba(235,235,245,.6));
+  --card:light-dark(rgba(255,255,255,.72),rgba(44,44,46,.62));--card2:light-dark(rgba(255,255,255,.9),rgba(58,58,60,.75));
+  --line:light-dark(rgba(60,60,67,.14),rgba(84,84,88,.5));--edge:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.12));
+  --fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));
+  --blue:light-dark(#007aff,#0a84ff);--red:light-dark(#ff3b30,#ff453a);--orange:light-dark(#ff9500,#ff9f0a);--green:light-dark(#34c759,#30d158);
+  --warnbg:light-dark(rgba(255,149,0,.14),rgba(255,159,10,.2));--warn:light-dark(#c93400,#ffb340);
+  --shadow:light-dark(0 8px 30px rgba(0,0,0,.08),0 8px 30px rgba(0,0,0,.5));--r:20px;--day:132px;--top:0px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 45% at 0% 0%,light-dark(rgba(0,122,255,.16),rgba(10,132,255,.22)),transparent 70%),radial-gradient(50% 40% at 100% 10%,light-dark(rgba(175,82,222,.14),rgba(191,90,242,.18)),transparent 70%),radial-gradient(60% 50% at 80% 100%,light-dark(rgba(52,199,89,.10),rgba(48,209,88,.10)),transparent 70%)}
+.glass{background:var(--card);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:.5px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),var(--shadow)}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
+a{color:var(--blue)}
+/* toolbar */
+header{position:sticky;top:0;z-index:30;padding:calc(10px + var(--top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));app-region:drag;-webkit-app-region:drag}
+header>*{app-region:no-drag;-webkit-app-region:no-drag}
+.tb{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tb h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 auto 0 4px}
+.cap{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px}
+.cap button{min-height:36px;min-width:36px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600}
+.cap button.on{background:var(--card2);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.cap button.ico{padding:0;width:40px;display:grid;place-items:center}
+.cap svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chips{max-width:980px;margin:10px auto 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border-radius:999px;font-size:14px;font-weight:600;background:var(--card);border:.5px solid var(--edge);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.chip.off{opacity:.4}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+main{max-width:980px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right)) 90px max(16px,env(safe-area-inset-left))}
+.banner{border-radius:var(--r);padding:14px 16px;margin:8px 0 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px}
+.banner b{font-weight:650}
+.banner .grow{flex:1 1 240px}
+.btn{min-height:40px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:600;background:var(--fill)}
+.btn.blue{background:var(--blue);color:#fff}
+/* uitgelicht */
+.hero{border-radius:28px;padding:22px 24px;margin:6px 0 22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;position:relative;overflow:hidden;cursor:pointer}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 26%,transparent),transparent 60%);pointer-events:none}
+.ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;text-align:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--fill) 0);position:relative;z-index:1}
+.ring>div{width:92px;height:92px;border-radius:50%;background:var(--card2);display:grid;place-content:center}
+.ring b{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.02em}
+.ring small{font-size:13px;color:var(--muted);font-weight:600}
+.hero .ht{position:relative;z-index:1}
+.hero .k{font-size:14px;font-weight:700;color:var(--c)}
+.hero h2{font-size:clamp(24px,4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px;font-weight:800}
+.hero .w{font-size:16px;color:var(--muted)}
+/* lijst */
+.group{margin-bottom:26px}
+.group h3{font-size:22px;font-weight:750;letter-spacing:-.01em;margin:0 0 10px 6px}
+.group h3 span{color:var(--muted);font-weight:500;font-size:17px;margin-left:6px}
+.list{border-radius:var(--r);overflow:hidden}
+.task{border-top:.5px solid var(--line)}
+.task:first-child{border-top:0}
+.task .m{display:grid;grid-template-columns:auto 56px minmax(0,1fr);gap:14px;align-items:center;padding:14px 16px;cursor:pointer}
+.ck{appearance:none;-webkit-appearance:none;width:28px;height:28px;margin:0;border-radius:50%;border:2px solid var(--c,var(--muted));display:grid;place-items:center;cursor:pointer;background:transparent}
+.ck:checked{background:var(--c,var(--green))}
+.ck:checked:after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.db{width:56px;height:56px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:var(--c)}
+.db b{font-size:22px;line-height:1;font-weight:750}.db small{font-size:12px;font-weight:650;opacity:.9}
+.task .t{font-size:17px;font-weight:600;line-height:1.25}
+.task .l{font-size:15px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.soon{color:var(--red);font-weight:650}
+.pill{font-size:12.5px;font-weight:650;border-radius:999px;padding:2px 9px;background:var(--fill)}
+.pill.chk{background:var(--warnbg);color:var(--warn)}.pill.own{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue)}
+.task.done .t{text-decoration:line-through;color:var(--muted)}
+.det{display:none;padding:0 16px 16px calc(16px + 28px + 14px + 56px + 14px);font-size:15.5px}
+.task.open .det{display:block}
+.what{white-space:pre-line;margin-bottom:10px}
+.checks{background:var(--warnbg);color:var(--warn);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14.5px}
+.note{font-size:14px;color:var(--muted);margin:6px 0}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.links a{font-size:14px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.del{margin-top:10px;color:var(--red);font-weight:600;font-size:15px;min-height:36px}
+@media(max-width:600px){.tb h1{font-size:30px;width:100%}.task .m{grid-template-columns:auto 46px minmax(0,1fr);gap:12px}.db{width:46px;height:46px;border-radius:13px}.det{padding-left:16px}.hero{grid-template-columns:1fr}.ring{width:96px;height:96px}.ring>div{width:78px;height:78px}}
+/* tijdlijn */
+.tlwrap{border-radius:var(--r);overflow-x:auto;position:relative}
+.tl{position:relative}
+.months{display:flex;height:36px;border-bottom:.5px solid var(--line)}
+.month{flex:none;font-weight:750;font-size:15px;padding:8px 0;border-left:.5px solid var(--line);white-space:nowrap}
+.month span{position:sticky;left:10px;padding:0 10px;text-transform:capitalize}
+.days{display:flex}
+.dc{flex:none;width:var(--day);border-left:.5px solid var(--line);min-height:380px;padding:6px 5px}
+.dc.we{background:var(--fill)}
+.dh{font-size:12px;font-weight:600;color:var(--muted);text-align:center;margin-bottom:8px;height:44px;text-transform:uppercase}
+.dh b{display:block;font-size:20px;color:var(--ink);margin:2px auto 0;width:34px;height:34px;line-height:34px;border-radius:50%}
+.dc.today .dh b{background:var(--red);color:#fff}
+.tc{border-radius:12px;padding:7px 9px;margin-bottom:6px;font-size:13px;line-height:1.3;cursor:pointer;overflow-wrap:anywhere;background:color-mix(in srgb,var(--c) 20%,var(--card2));border-left:4px solid var(--c)}
+.tc b{font-weight:750}.tc small{display:block;color:var(--muted);margin-top:2px;font-size:11.5px}
+.tc.done{opacity:.4;text-decoration:line-through}.tc.own{border-left-style:dashed}
+.tc .x{font-weight:800;color:var(--warn);margin-left:4px}
+#now{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:2;pointer-events:none}
+.zoom{display:flex;align-items:center;gap:10px;margin:0 0 12px 4px;color:var(--muted);font-size:14px}
+.nodate{display:flex;flex-wrap:wrap;gap:10px}.nodate .tc{width:240px}
+.panel{border-radius:var(--r);padding:16px 18px;margin-top:16px}
+.panel h4{margin:0 0 10px;font-size:17px}
+.meta{color:var(--muted);font-size:14px}
+/* blad (instellingen / toevoegen) */
+dialog{border:0;padding:0;border-radius:28px;width:min(560px,94vw);max-height:88vh;color:var(--ink);background:var(--card2);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.25)}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px;position:sticky;top:0;background:inherit;z-index:1}
+.sh h3{margin:0;font-size:20px;font-weight:750}
+.sh button{color:var(--blue);font-weight:650;min-height:40px;padding:0 6px}
+.sb{padding:6px 18px 20px}
+.sec{font-size:13px;color:var(--muted);margin:16px 6px 6px}
+.rows{border-radius:16px;background:var(--fill);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;border-top:.5px solid var(--line);font-size:16px}
+.row:first-child{border-top:0}
+.row .grow{flex:1}
+.row input[type=text],.row input[type=date],.row input[type=time],.row select{font:inherit;font-size:16px;border:0;background:transparent;color:inherit;width:100%;min-height:36px}
+.sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:999px;background:var(--fill);position:relative;cursor:pointer;flex:none;transition:background .2s;margin:0}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .2s}
+.sw:checked{background:var(--green)}.sw:checked:after{transform:translateX(20px)}
+.src{padding:0;margin:0;list-style:none}.src li{padding:8px 14px;border-top:.5px solid var(--line);font-size:14.5px}.src li:first-child{border-top:0}
+.ok{color:var(--green)}.bad{color:var(--red)}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty b{display:block;font-size:22px;color:var(--ink);margin-bottom:6px}
+.keybox{max-width:520px;margin:40px auto}.keybox h4{font-size:22px}.keybox input{font:600 17px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:.04em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="tb">
+    <h1>Deadlines</h1>
+    <div class="cap glass" role="tablist"><button id="tabList" class="on">Lijst</button><button id="tabTl">Tijdlijn</button></div>
+    <div class="cap glass">
+      <button id="btnToday">Vandaag</button>
+      <button id="btnAdd" class="ico" title="Eigen tussendeadline" aria-label="Eigen tussendeadline toevoegen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="btnSet" class="ico" title="Instellingen" aria-label="Instellingen en bronnen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <div id="banner"></div>
+  <div id="hero"></div>
+  <section id="viewList"><div class="empty"><b>Je deadlines laden…</b>Even geduld.</div></section>
+  <section id="viewTl" class="hidden">
+    <div class="zoom">Zoom <div class="cap glass"><button data-w="96" aria-label="Uitzoomen">−</button><button data-w="132" aria-label="Normaal">○</button><button data-w="180" aria-label="Inzoomen">＋</button></div></div>
+    <div class="tlwrap glass" id="tlwrap"><div class="tl" id="tl"></div></div>
+    <div class="panel glass"><h4>Zonder datum</h4><div class="nodate" id="nodate"></div></div>
+  </section>
+</main>
+
+<dialog id="dlgAdd">
+  <form id="ownForm" method="dialog">
+    <div class="sh"><button type="button" id="addCancel">Annuleer</button><h3>Tussendeadline</h3><button id="addSave">Voeg toe</button></div>
+    <div class="sb">
+      <div class="rows">
+        <div class="row"><input type="text" id="ownTitle" name="title" placeholder="Bv. eerste versie website af" required></div>
+        <div class="row"><span class="grow">Datum</span><input type="date" id="ownDate" name="date" required style="width:auto"></div>
+        <div class="row"><span class="grow">Tijd</span><input type="time" id="ownTime" name="time" style="width:auto"></div>
+        <div class="row"><select id="ownParent" name="parent"><option value="">Hoort bij… (optioneel)</option></select></div>
+      </div>
+      <p class="meta" style="margin:10px 6px 0">Eigen tussendeadlines en vinkjes staan los van Toledo. Een update wist ze nooit.</p>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgSet">
+  <div class="sh"><span></span><h3>Instellingen</h3><button type="button" id="setClose">Klaar</button></div>
+  <div class="sb">
+    <div id="appRow"></div>
+    <div class="sec">Meldingen</div>
+    <div class="rows" id="notifRows"></div>
+    <div class="meta" id="notifNote" style="margin:8px 6px 0"></div>
+    <div class="sec">Weergave</div>
+    <div class="rows">
+      <label class="row"><span class="grow">Afgevinkte taken tonen</span><input type="checkbox" class="sw" id="optDone"></label>
+      <label class="row"><span class="grow">Voorbije taken tonen</span><input type="checkbox" class="sw" id="optPast"></label>
+    </div>
+    <div class="sec">Bijgewerkt</div>
+    <div class="rows"><ul class="src" id="srcList"></ul></div>
+    <div class="meta" style="margin:8px 6px 0">Alleen lezen: er wordt nooit iets ingediend of gewijzigd in Toledo. Je gegevens staan privé in je eigen Claude-account.</div>
+    <div class="sec" id="annHead">Mededelingen om na te kijken</div>
+    <div class="rows"><ul class="src" id="annList"></ul></div>
+  </div>
+</dialog>
+<script src="planner-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
